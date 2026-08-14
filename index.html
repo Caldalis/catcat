@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<title>小梅的超超超～极可爱的小宠物（我不许任何人说它丑）</title>
+<meta name="description" content="一个像素风的宠物养成小游戏：喂食、洗澡、睡觉、玩小游戏、买装扮。">
+<meta name="theme-color" content="#1d2a22">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%231d2a22'/%3E%3Crect x='6' y='4' width='6' height='6' fill='%2333313c'/%3E%3Crect x='20' y='4' width='6' height='6' fill='%2333313c'/%3E%3Crect x='6' y='8' width='20' height='18' fill='%23fdf9f2'/%3E%3Crect x='10' y='13' width='4' height='6' fill='%2333313c'/%3E%3Crect x='18' y='13' width='4' height='6' fill='%2333313c'/%3E%3Crect x='14' y='20' width='4' height='3' fill='%23211f27'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+
+<!-- ══════════ 开场：选宠物 ══════════ -->
+<div id="startScreen" class="start">
+  <div class="start-inner">
+    <h1 class="logo">
+      <span class="logo-main">小梅的<em>超超超～极</em>可爱的小宠物</span>
+      <span class="logo-sub">（我不许任何人说它丑）</span>
+    </h1>
+    <p class="tagline">养一只黑白团子，或者一只毛茸茸的小浣熊</p>
+
+    <div class="picker">
+      <button class="pick" data-species="giant" type="button">
+        <canvas class="pick-canvas" width="72" height="72"></canvas>
+        <b>大熊猫</b>
+        <small>爱吃竹笋和蛋糕<br>吃饱了就想睡</small>
+      </button>
+      <button class="pick" data-species="red" type="button">
+        <canvas class="pick-canvas" width="72" height="72"></canvas>
+        <b>小浣熊</b>
+        <small>爱吃浆果和苹果<br>精力旺盛爱玩闹</small>
+      </button>
+    </div>
+
+    <label class="name-row">
+      <span>给它起个名字</span>
+      <input id="nameInput" type="text" maxlength="8" placeholder="团团" autocomplete="off" spellcheck="false">
+    </label>
+
+    <button id="startBtn" class="btn btn-primary btn-lg" type="button">开始养育</button>
+    <button id="continueBtn" class="btn btn-ghost" type="button" hidden>继续上次的存档</button>
+    <p class="hint">进度自动保存在这台设备的浏览器里</p>
+  </div>
+</div>
+
+<!-- ══════════ 主界面 ══════════ -->
+<div id="app" class="app" hidden>
+
+  <header class="topbar">
+    <div class="pet-id">
+      <span id="petName" class="pet-name">团团</span>
+      <span id="petStage" class="tag tag-stage">幼年</span>
+      <span id="petLv" class="tag tag-lv">Lv.1</span>
+    </div>
+    <div class="topbar-right">
+      <div class="wallet" title="竹币">
+        <i class="i-coin"></i><span id="coins">0</span>
+      </div>
+      <button id="soundBtn" class="icon-btn" type="button" title="音效开关" aria-label="音效开关"><i class="ico" data-icon="sound_on"></i></button>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="screen-wrap">
+      <div class="screen" id="screen">
+        <canvas id="scene"></canvas>
+        <div id="bubble" class="bubble" hidden></div>
+
+        <!-- 小游戏 HUD -->
+        <div id="gameHud" class="hud" hidden>
+          <div class="hud-row">
+            <span class="hud-chip" id="hudA">分数 0</span>
+            <span class="hud-chip" id="hudB">时间 45</span>
+            <span class="hud-chip" id="hudC">生命 3</span>
+          </div>
+          <button id="quitGameBtn" class="hud-quit" type="button">退出</button>
+        </div>
+
+        <!-- 小游戏开始/结束覆盖层 -->
+        <div id="overlay" class="overlay" hidden>
+          <div class="overlay-card">
+            <h3 id="ovTitle">准备好了吗</h3>
+            <p id="ovText"></p>
+            <div class="overlay-btns">
+              <button id="ovMain" class="btn btn-primary" type="button">开始</button>
+              <button id="ovBack" class="btn btn-ghost" type="button">回家</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <aside class="stats" id="statsPanel">
+      <div class="stat" data-key="hunger">
+        <div class="stat-top"><span class="stat-name">饱食</span><span class="stat-val">80</span></div>
+        <div class="bar"><div class="bar-fill"></div></div>
+      </div>
+      <div class="stat" data-key="mood">
+        <div class="stat-top"><span class="stat-name">心情</span><span class="stat-val">80</span></div>
+        <div class="bar"><div class="bar-fill"></div></div>
+      </div>
+      <div class="stat" data-key="energy">
+        <div class="stat-top"><span class="stat-name">精力</span><span class="stat-val">80</span></div>
+        <div class="bar"><div class="bar-fill"></div></div>
+      </div>
+      <div class="stat" data-key="clean">
+        <div class="stat-top"><span class="stat-name">清洁</span><span class="stat-val">80</span></div>
+        <div class="bar"><div class="bar-fill"></div></div>
+      </div>
+      <div class="stat stat-bond" data-key="bond">
+        <div class="stat-top"><span class="stat-name">亲密</span><span class="stat-val">0</span></div>
+        <div class="bar"><div class="bar-fill"></div></div>
+      </div>
+      <div class="side-info">
+        <span id="dayInfo">第 1 天</span>
+        <span id="clockInfo">--:--</span>
+      </div>
+    </aside>
+  </main>
+
+  <nav class="actions" id="actions">
+    <button class="btn act" data-act="feed" type="button"><i class="ico" data-icon="feed"></i><span>喂食</span></button>
+    <button class="btn act" data-act="play" type="button"><i class="ico" data-icon="play"></i><span>玩耍</span></button>
+    <button class="btn act" data-act="bath" type="button"><i class="ico" data-icon="bath"></i><span>洗澡</span></button>
+    <button class="btn act" data-act="sleep" type="button"><i class="ico" data-icon="sleep"></i><span>睡觉</span></button>
+    <button class="btn act" data-act="shop" type="button"><i class="ico" data-icon="shop"></i><span>商店</span></button>
+    <button class="btn act" data-act="dress" type="button"><i class="ico" data-icon="dress"></i><span>装扮</span></button>
+    <button class="btn act" data-act="medal" type="button"><i class="ico" data-icon="medal"></i><span>成就</span></button>
+    <button class="btn act" data-act="more" type="button"><i class="ico" data-icon="more"></i><span>更多</span></button>
+  </nav>
+
+  <div id="log" class="log" aria-live="polite"></div>
+</div>
+
+<!-- ══════════ 弹窗 ══════════ -->
+<div id="modalRoot" class="modal-root" hidden>
+  <div class="modal-mask" data-close="1"></div>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <h2 id="modalTitle">标题</h2>
+      <button class="modal-x" data-close="1" type="button" aria-label="关闭">✕</button>
+    </div>
+    <div id="modalBody" class="modal-body"></div>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="./js/pixel.js"></script>
+<script src="./js/audio.js"></script>
+<script src="./js/sprites.js"></script>
+<script src="./js/state.js"></script>
+<script src="./js/minigames.js"></script>
+<script src="./js/main.js"></script>
+</body>
+</html>
