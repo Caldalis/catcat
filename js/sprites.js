@@ -457,10 +457,24 @@
   }
 
   /* ══════════ 房间 ══════════ */
+  /* 场景高度是可变的（手机竖屏更高），所有陈设都从地板往上算 */
+  S.roomLayout = function (h) {
+    var floorY = h - 32;
+    return {
+      floorY: floorY,
+      footY: floorY + 20,                                   // 宠物站立的基准线
+      winY: Math.max(6, floorY - 76),                       // 窗户上沿
+      picY: Math.max(8, floorY - 74),                       // 挂画上沿
+      lampY: Math.max(6, Math.min(76, floorY - 82)),        // 灯罩上沿
+      tall: floorY > 104                                    // 高房间：顶部加一串小彩旗
+    };
+  };
+
   S.drawRoom = function (px, o) {
     var W = px.w, H = px.h;
     var hour = o.hour;
-    var floorY = 88;
+    var L = S.roomLayout(H);
+    var floorY = L.floorY;
 
     // 墙
     px.rect(0, 0, W, floorY, '#efd9b0');
@@ -479,8 +493,18 @@
       px.rect(px0, floorY + ((i % 4) * 7), 1, 7, '#a97844');
     }
 
+    // ── 高房间：顶上挂一串竹叶小旗 ──
+    if (L.tall) {
+      px.line(0, 5, W, 9, '#8d6a45');
+      for (var f = 0; f < 11; f++) {
+        var fx = 8 + f * 15;
+        var fy = 6 + Math.round(fx / W * 4);
+        px.tri(fx, fy, 4, 7, ['#8fd36e', '#f5a3ae', '#ffd9a0'][f % 3], 1);
+      }
+    }
+
     // ── 窗户 ──
-    var wx = 100, wy = 12, ww = 46, wh = 42;
+    var wx = 100, wy = L.winY, ww = 46, wh = 42;
     var sky = skyPalette(hour);
     px.rect(wx, wy, ww, wh, sky.top);
     px.rect(wx, wy + Math.round(wh * 0.35), ww, Math.round(wh * 0.35), sky.mid);
@@ -523,56 +547,60 @@
     px.rect(wx - 5, wy + wh + 2, ww + 10, 3, '#8d6a45');
 
     // ── 墙上的画 ──
-    px.rect(16, 14, 30, 24, '#6f5133');
-    px.rect(18, 16, 26, 20, '#dff0e4');
-    px.rect(18, 30, 26, 6, '#bfe0c6');
-    px.rect(24, 20, 2, 12, '#5fa049');
-    px.tri(26, 22, 3, 4, '#7dc45f', -1);
-    px.tri(23, 26, 3, 4, '#7dc45f', -1);
-    px.rect(34, 23, 2, 9, '#4d8c3c');
-    px.tri(36, 25, 3, 3, '#6fb352', -1);
-    px.circle(39, 20, 2, '#ffd9e4');
+    var py = L.picY;
+    px.rect(16, py, 30, 24, '#6f5133');
+    px.rect(18, py + 2, 26, 20, '#dff0e4');
+    px.rect(18, py + 16, 26, 6, '#bfe0c6');
+    px.rect(24, py + 6, 2, 12, '#5fa049');
+    px.tri(26, py + 8, 3, 4, '#7dc45f', -1);
+    px.tri(23, py + 12, 3, 4, '#7dc45f', -1);
+    px.rect(34, py + 9, 2, 9, '#4d8c3c');
+    px.tri(36, py + 11, 3, 3, '#6fb352', -1);
+    px.circle(39, py + 6, 2, '#ffd9e4');
 
-    // ── 吊灯 ──
-    px.rect(72, 0, 1, 6, '#6f5133');
-    px.roundRect(66, 6, 13, 9, 2, o.lampOn ? '#ffdf8a' : '#e0c48a');
-    px.rect(66, 10, 13, 1, '#d9a95e');
-    px.rect(70, 15, 5, 2, '#c98f4a');
-    if (o.lampOn) px.veilEllipse(72, 16, 16, 10, '#fff2b0', 0.18);
+    // ── 吊灯（房间越高，灯绳越长） ──
+    var ly = L.lampY;
+    px.rect(72, 0, 1, ly, '#6f5133');
+    px.roundRect(66, ly, 13, 9, 2, o.lampOn ? '#ffdf8a' : '#e0c48a');
+    px.rect(66, ly + 4, 13, 1, '#d9a95e');
+    px.rect(70, ly + 9, 5, 2, '#c98f4a');
+    if (o.lampOn) px.veilEllipse(72, ly + 10, 16, 10, '#fff2b0', 0.18);
 
     // ── 竹子盆栽 ──
-    px.roundRect(8, 96, 18, 12, 2, '#b5643f');
-    px.rect(8, 96, 18, 3, '#cf7a51');
-    px.rect(14, 74, 2, 22, '#5fa049');
-    px.rect(19, 80, 2, 16, '#4d8c3c');
-    px.rect(14, 80, 2, 1, '#3f7a30');
-    px.rect(14, 87, 2, 1, '#3f7a30');
-    px.tri(17, 76, 4, 5, '#7dc45f', -1);
-    px.tri(12, 79, 4, 5, '#6fb352', -1);
-    px.tri(22, 82, 4, 4, '#7dc45f', -1);
-    px.tri(17, 84, 3, 4, '#5fa049', -1);
+    var potY = floorY + 8;
+    px.roundRect(8, potY, 18, 12, 2, '#b5643f');
+    px.rect(8, potY, 18, 3, '#cf7a51');
+    px.rect(14, potY - 22, 2, 22, '#5fa049');
+    px.rect(19, potY - 16, 2, 16, '#4d8c3c');
+    px.rect(14, potY - 16, 2, 1, '#3f7a30');
+    px.rect(14, potY - 9, 2, 1, '#3f7a30');
+    px.tri(17, potY - 20, 4, 5, '#7dc45f', -1);
+    px.tri(12, potY - 17, 4, 5, '#6fb352', -1);
+    px.tri(22, potY - 14, 4, 4, '#7dc45f', -1);
+    px.tri(17, potY - 12, 3, 4, '#5fa049', -1);
 
     // ── 地毯 ──
-    px.ellipse(80, 108, 36, 9, '#d9635a');
-    px.ellipse(80, 108, 30, 7, '#e8837a');
-    px.ellipse(80, 108, 24, 5, '#d9635a');
-    px.ellipse(80, 108, 12, 3, '#f3ada6');
+    var rugY = L.footY;
+    px.ellipse(80, rugY, 36, 9, '#d9635a');
+    px.ellipse(80, rugY, 30, 7, '#e8837a');
+    px.ellipse(80, rugY, 24, 5, '#d9635a');
+    px.ellipse(80, rugY, 12, 3, '#f3ada6');
 
     // ── 食盆 ──
-    S.drawItem(px, 'bowl', 133, 100, 1);
+    S.drawItem(px, 'bowl', 133, floorY + 12, 1);
     if (o.bowlFull) {
-      px.ellipse(133, 99, 7, 2, '#eee5b4');
-      px.tri(130, 99, 2, 5, '#7dc45f', -1);
-      px.tri(136, 98, 2, 4, '#6fb352', -1);
-      px.tri(133, 100, 2, 4, '#a0d98a', -1);
+      px.ellipse(133, floorY + 11, 7, 2, '#eee5b4');
+      px.tri(130, floorY + 11, 2, 5, '#7dc45f', -1);
+      px.tri(136, floorY + 10, 2, 4, '#6fb352', -1);
+      px.tri(133, floorY + 12, 2, 4, '#a0d98a', -1);
     }
 
     // ── 玩具球 ──
-    S.drawItem(px, 'ball', 40, 104, 1);
+    S.drawItem(px, 'ball', 40, floorY + 16, 1);
 
-    // 墙角的小碎花
-    px.px(60, 40, '#e8c9a0'); px.px(61, 41, '#e8c9a0');
-    px.px(150, 60, '#e8c9a0'); px.px(151, 61, '#e8c9a0');
+    // 墙上的小碎花
+    px.px(60, floorY - 48, '#e8c9a0'); px.px(61, floorY - 47, '#e8c9a0');
+    px.px(150, floorY - 28, '#e8c9a0'); px.px(151, floorY - 27, '#e8c9a0');
   };
 
   /* 夜色 / 睡眠遮罩 */
@@ -580,9 +608,10 @@
     if (alpha <= 0.01) return;
     px.veil(0, 0, px.w, px.h, '#101c46', alpha);
     if (lampOn) {
-      px.veilEllipse(72, 18, 20, 13, '#ffe9a0', 0.10 + alpha * 0.16);
-      px.veilEllipse(72, 40, 30, 26, '#ffe9a0', 0.05 + alpha * 0.08);
-      px.veilEllipse(72, 70, 40, 36, '#ffe9a0', 0.03 + alpha * 0.05);
+      var ly = S.roomLayout(px.h).lampY + 10;
+      px.veilEllipse(72, ly + 2, 20, 13, '#ffe9a0', 0.10 + alpha * 0.16);
+      px.veilEllipse(72, ly + 24, 30, 26, '#ffe9a0', 0.05 + alpha * 0.08);
+      px.veilEllipse(72, ly + 54, 40, 36, '#ffe9a0', 0.03 + alpha * 0.05);
     }
   };
 

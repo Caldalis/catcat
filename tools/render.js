@@ -108,13 +108,15 @@ const out = process.argv[2] || 'preview.png';
 const what = process.argv[3] || 'sheet';
 
 if (what === 'room') {
-  const cv = new FakeCanvas(160, 120, '#000');
-  const px = new global.Px(cv, 160, 120);
+  const H = parseInt(process.argv[6] || '120', 10);
+  const cv = new FakeCanvas(160, H, '#000');
+  const px = new global.Px(cv, 160, H);
   const hour = parseInt(process.argv[4] || '12', 10);
+  const L = global.Sprites.roomLayout(H);
   global.Sprites.drawRoom(px, { t: 3, hour: hour, lampOn: hour >= 19 || hour < 6, bowlFull: true });
-  global.Sprites.drawPet(px, 80, 108, { species: process.argv[5] || 'giant', k: 1, t: 0.3, face: 'happy', cos: {} });
+  global.Sprites.drawPet(px, 80, L.footY, { species: process.argv[5] || 'giant', k: 1, t: 0.3, face: 'happy', cos: {} });
   if (hour >= 19 || hour < 6) global.Sprites.drawNight(px, 0.36, true);
-  writePNG(out, cv.buf, 160, 120, 4);
+  writePNG(out, cv.buf, 160, H, 4);
 
 } else if (what === 'icons') {
   const ids = ['feed','play','bath','sleep','wake','shop','dress','medal','more','game_catch','game_run','game_memory','day','sound_on','sound_off'];
@@ -133,13 +135,14 @@ if (what === 'room') {
   writePNG(out, cv.buf, cv.width, cv.height, 6);
 } else if (what === 'game') {
   const kind = process.argv[4] || 'catch';
-  const cv = new FakeCanvas(160, 120, '#000');
-  const px = new global.Px(cv, 160, 120);
-  const g = global.MiniGames.create(kind, { species: 'giant', wear: {} });
+  const H = parseInt(process.argv[5] || '120', 10);
+  const cv = new FakeCanvas(160, H, '#000');
+  const px = new global.Px(cv, 160, H);
+  const g = global.MiniGames.create(kind, { species: 'giant', wear: {}, h: H });
   g.start();
   for (let i = 0; i < 120; i++) g.update(1 / 60, { left: false, right: false, jump: i === 40, pointerDown: false, pointerX: 80, tapX: null, tapY: null, numKey: -1 });
   g.draw(px);
-  writePNG(out, cv.buf, 160, 120, 4);
+  writePNG(out, cv.buf, 160, H, 4);
 } else {
   // 总览：两种宠物 × 尺寸 / 表情 / 装扮
   const CW = 340, CH = 200;

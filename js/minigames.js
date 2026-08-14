@@ -7,28 +7,32 @@
 (function (global) {
   'use strict';
 
-  var W = 160, H = 120;
+  var W = 160;              // 逻辑宽度固定，高度跟着屏幕变
+  var DEFAULT_H = 120;
   var S = global.Sprites;
 
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
   /* ── 户外背景（接竹笋 / 快跑共用） ───── */
   function drawOutdoor(px, scrollX, groundY) {
+    var H = px.h;
+    var horizon = Math.max(34, groundY - 46);
     px.rect(0, 0, W, groundY, '#a8dcf2');
-    px.rect(0, 0, W, 30, '#7cc8ea');
-    px.rect(0, 12, W, 10, '#8ed1ee');
-    px.rect(0, 22, W, 8, '#9bd7f0');
+    px.rect(0, 0, W, Math.round(horizon * 0.50), '#7cc8ea');
+    px.rect(0, Math.round(horizon * 0.20), W, Math.round(horizon * 0.16), '#8ed1ee');
+    px.rect(0, Math.round(horizon * 0.36), W, Math.round(horizon * 0.14), '#9bd7f0');
     // 远山
-    px.tri(30, 62, 34, 26, '#7fb489', -1);
-    px.tri(96, 62, 40, 30, '#6da878', -1);
-    px.tri(140, 62, 26, 20, '#7fb489', -1);
-    px.rect(0, 60, W, 3, '#8cbd93');
+    px.tri(30, horizon, 34, 26, '#7fb489', -1);
+    px.tri(96, horizon, 40, 30, '#6da878', -1);
+    px.tri(140, horizon, 26, 20, '#7fb489', -1);
+    px.rect(0, horizon - 2, W, 3, '#8cbd93');
     // 云
+    var cyA = Math.round(horizon * 0.26), cyB = Math.round(horizon * 0.48);
     var c1 = ((scrollX * 0.12) % (W + 40));
-    px.ellipse(W + 16 - c1, 16, 9, 4, '#ffffff');
-    px.ellipse(W + 22 - c1, 14, 6, 3, '#ffffff');
+    px.ellipse(W + 16 - c1, cyA, 9, 4, '#ffffff');
+    px.ellipse(W + 22 - c1, cyA - 2, 6, 3, '#ffffff');
     var c2 = ((scrollX * 0.2 + 90) % (W + 60));
-    px.ellipse(W + 24 - c2, 30, 7, 3, '#f2fbff');
+    px.ellipse(W + 24 - c2, cyB, 7, 3, '#f2fbff');
     // 竹林
     for (var i = 0; i < 14; i++) {
       var bx = ((i * 17 - Math.floor(scrollX * 0.35)) % (W + 34) + (W + 34)) % (W + 34) - 17;
@@ -61,7 +65,9 @@
     this.title = '接竹笋';
     this.intro = '竹笋从天上掉下来啦！\n拖动 / ← → 移动，接住食物，躲开石头。\n45 秒，看你能接多少。';
   }
+  CatchGame.prototype.resize = function (h) { this.H = h; };
   CatchGame.prototype.start = function () {
+    this.H = this.H || this.env.h || DEFAULT_H;
     this.x = W / 2;
     this.items = [];
     this.spawn = 0.6;
@@ -116,7 +122,7 @@
     }
 
     // 下落 + 判定
-    var footY = 112;
+    var footY = this.H - 8;
     for (var i = this.items.length - 1; i >= 0; i--) {
       var it = this.items[i];
       it.y += it.vy * dt;
@@ -136,7 +142,7 @@
         }
         continue;
       }
-      if (it.y > H + 10) this.items.splice(i, 1);
+      if (it.y > this.H + 10) this.items.splice(i, 1);
     }
 
     for (var p = this.pop.length - 1; p >= 0; p--) {
@@ -160,12 +166,13 @@
     global.Sfx.play(this.score >= 40 ? 'win' : 'lose');
   };
   CatchGame.prototype.draw = function (px) {
-    drawOutdoor(px, this.t * 6, 108);
+    this.H = px.h;
+    drawOutdoor(px, this.t * 6, this.H - 12);
     for (var i = 0; i < this.items.length; i++) {
       var it = this.items[i];
       S.drawItem(px, it.type, it.x, it.y, 0.85);
     }
-    S.drawPet(px, this.x, 112, {
+    S.drawPet(px, this.x, this.H - 8, {
       species: this.env.species, k: 0.55, t: this.t,
       face: this.hurt > 0 ? 'dizzy' : 'happy',
       cos: this.env.wear, bob: Math.round(Math.sin(this.t * 8) * 1)
@@ -182,7 +189,9 @@
     this.title = '熊猫快跑';
     this.intro = '点击屏幕 / 空格 起跳，\n躲开石头和竹桩，顺路捡竹币。\n跑得越远分数越高！';
   }
+  RunGame.prototype.resize = function (h) { this.H = h; };
   RunGame.prototype.start = function () {
+    this.H = this.H || this.env.h || DEFAULT_H;
     this.y = 0;           // 相对地面的高度（正数=离地）
     this.vy = 0;
     this.dist = 0;
@@ -236,7 +245,7 @@
       }
     }
 
-    var groundY = 100;
+    var groundY = this.H - 20;
     var px_ = 34;
     var i;
     for (i = this.obs.length - 1; i >= 0; i--) {
@@ -283,7 +292,8 @@
     global.Sfx.play('lose');
   };
   RunGame.prototype.draw = function (px) {
-    var groundY = 100;
+    this.H = px.h;
+    var groundY = this.H - 20;
     drawOutdoor(px, this.dist, groundY);
     var i;
     for (i = 0; i < this.obs.length; i++) {
@@ -314,16 +324,34 @@
       cos: this.env.wear, walk: this.onGround ? 1 : 0,
       bob: this.onGround ? Math.round(Math.abs(Math.sin(this.t * 12))) : 0
     });
-    if (this.flash > 0) px.veil(0, 0, W, H, '#ffe9a0', this.flash * 0.5);
+    if (this.flash > 0) px.veil(0, 0, px.w, px.h, '#ffe9a0', this.flash * 0.5);
   };
 
   /* ══════════════ 记忆竹灯 ══════════════ */
-  var LAMPS = [
-    { x: 36, y: 30, w: 40, h: 32, on: '#ff6b5e', off: '#a53f38', sfx: 'lamp1' },
-    { x: 84, y: 30, w: 40, h: 32, on: '#6ddc6a', off: '#3d8a3c', sfx: 'lamp2' },
-    { x: 36, y: 70, w: 40, h: 32, on: '#68b6f0', off: '#3a6d99', sfx: 'lamp3' },
-    { x: 84, y: 70, w: 40, h: 32, on: '#ffd34e', off: '#a8842a', sfx: 'lamp4' }
+  var LAMP_STYLE = [
+    { on: '#ff6b5e', off: '#a53f38', sfx: 'lamp1' },
+    { on: '#6ddc6a', off: '#3d8a3c', sfx: 'lamp2' },
+    { on: '#68b6f0', off: '#3a6d99', sfx: 'lamp3' },
+    { on: '#ffd34e', off: '#a8842a', sfx: 'lamp4' }
   ];
+
+  /* 灯笼按当前画面高度排布，竖屏时更大更好点 */
+  function lampRects(H) {
+    var lw = 40;
+    var lh = Math.max(28, Math.min(46, Math.round((H - 40) / 2) - 6));
+    var gapY = Math.max(8, Math.round(lh * 0.28));
+    var top = Math.max(14, Math.round((H - (lh * 2 + gapY)) / 2) + 2);
+    var out = [];
+    for (var i = 0; i < 4; i++) {
+      out.push({
+        x: (i % 2 === 0) ? 36 : 84,
+        y: (i < 2) ? top : top + lh + gapY,
+        w: lw, h: lh,
+        on: LAMP_STYLE[i].on, off: LAMP_STYLE[i].off, sfx: LAMP_STYLE[i].sfx
+      });
+    }
+    return out;
+  }
 
   function MemoryGame(env) {
     this.env = env;
@@ -331,7 +359,10 @@
     this.title = '记忆竹灯';
     this.intro = '灯笼会按顺序亮起，\n记住顺序再点一遍（也可以按 1~4）。\n每过一关就多亮一盏。';
   }
+  MemoryGame.prototype.resize = function (h) { this.H = h; this.lamps = lampRects(h); };
   MemoryGame.prototype.start = function () {
+    this.H = this.H || this.env.h || DEFAULT_H;
+    this.lamps = lampRects(this.H);
     this.seq = [];
     this.round = 0;
     this.idx = 0;
@@ -370,7 +401,7 @@
         } else {
           this.lit = this.seq[this.showIdx];
           this.litT = Math.max(0.20, 0.42 - this.round * 0.012);
-          global.Sfx.play(LAMPS[this.lit].sfx);
+          global.Sfx.play(this.lamps[this.lit].sfx);
           this.timer = this.litT + Math.max(0.10, 0.22 - this.round * 0.008);
         }
       }
@@ -381,7 +412,7 @@
       var hit = -1;
       if (input.tapX !== null && input.tapX !== undefined) {
         for (var i = 0; i < 4; i++) {
-          var L = LAMPS[i];
+          var L = this.lamps[i];
           if (input.tapX >= L.x && input.tapX <= L.x + L.w && input.tapY >= L.y && input.tapY <= L.y + L.h) hit = i;
         }
         input.tapX = null; input.tapY = null;
@@ -392,7 +423,7 @@
       this.lit = hit;
       this.litT = 0.2;
       if (this.seq[this.idx] === hit) {
-        global.Sfx.play(LAMPS[hit].sfx);
+        global.Sfx.play(this.lamps[hit].sfx);
         this.idx++;
         if (this.idx >= this.seq.length) {
           this.phase = 'wait';
@@ -429,7 +460,8 @@
     global.Sfx.play(passed >= 5 ? 'win' : 'lose');
   };
   MemoryGame.prototype.draw = function (px) {
-    px.clear('#2f3f4e');
+    if (this.H !== px.h) this.resize(px.h);
+    var H = this.H;
     px.rect(0, 0, W, H, '#33465a');
     px.dither(0, 0, W, H, '#2d3e50', 0);
     // 顶部横梁
@@ -437,10 +469,10 @@
     px.rect(0, 8, W, 2, '#3f3020');
 
     for (var i = 0; i < 4; i++) {
-      var L = LAMPS[i];
+      var L = this.lamps[i];
       var on = (this.lit === i);
       // 灯绳：上排吊在横梁上，下排接在上排灯笼底下
-      var cordTop = i < 2 ? 10 : LAMPS[i - 2].y + LAMPS[i - 2].h + 3;
+      var cordTop = i < 2 ? 10 : this.lamps[i - 2].y + this.lamps[i - 2].h + 3;
       px.rect(L.x + L.w / 2, cordTop, 1, L.y - cordTop, '#6b5236');
       // 灯笼
       px.roundRect(L.x, L.y, L.w, L.h, 5, on ? L.on : L.off);

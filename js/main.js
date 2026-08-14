@@ -4,8 +4,9 @@
 (function (global) {
   'use strict';
 
-  var W = 160, H = 120;
-  var FLOOR_Y = 108;
+  var W = 160;                    // 逻辑宽度固定
+  var MIN_H = 104, MAX_H = 184;   // 逻辑高度跟着屏幕走：横屏矮一点，手机竖屏高一点
+  var FLOOR_Y = 108;              // 宠物站立基准线，fit() 里按场景高度重算
 
   var px, canvas, screenEl, app, startScreen;
   var mode = 'home';          // home | game
@@ -34,7 +35,7 @@
     startScreen = el('startScreen');
     canvas = el('scene');
     screenEl = el('screen');
-    px = new global.Px(canvas, W, H);
+    px = new global.Px(canvas, W, 120);
 
     // 选宠预览
     var picks = document.querySelectorAll('.pick');
@@ -120,13 +121,37 @@
   }
 
   /* ══════════ 画布尺寸 ══════════ */
+  /* 宽度铺满可用空间，高度吃掉剩下的竖向空间：
+     手机竖屏 → 高房间；横屏 / 桌面 → 矮一点。全部保持整数倍放大。 */
   function fit() {
     var wrap = screenEl.parentElement;
-    var availW = wrap.clientWidth || 320;
-    var availH = Math.max(160, global.innerHeight * 0.52);
-    px.fit(availW, availH, 5);
+    var availW = Math.max(80, (wrap.clientWidth || 320) - 6);
+    var availH = Math.max(80, (wrap.clientHeight || 260) - 6);
+
+    var scale = Math.min(Math.floor(availW / W), Math.floor(availH / MIN_H));
+    if (!isFinite(scale) || scale < 1) scale = 1;
+    if (scale > 5) scale = 5;
+
+    var h = Math.floor(availH / scale);
+    // 宽屏（桌面 / 横屏）保持接近 4:3，手机竖屏才让房间长高
+    var maxH = (global.innerWidth >= 621) ? 140 : MAX_H;
+    if (h < MIN_H) h = MIN_H;
+    if (h > maxH) h = maxH;
+
+    px.setSize(W, h);
+    px.scale = scale;
+    canvas.style.width = W * scale + 'px';
+    canvas.style.height = h * scale + 'px';
+
+    FLOOR_Y = global.Sprites.roomLayout(h).footY;
+    if (pet.x < 46) pet.x = 46;
+    if (pet.x > W - 44) pet.x = W - 44;
+    if (mg && mg.resize) mg.resize(h);
   }
   global.addEventListener('resize', function () { if (!app.hidden) fit(); });
+  global.addEventListener('orientationchange', function () {
+    setTimeout(function () { if (!app.hidden) fit(); }, 250);
+  });
 
   /* ══════════ 主循环 ══════════ */
   function loop() {
@@ -804,7 +829,7 @@
     var ck = global.Game.canPlay();
     if (!ck.ok) { toast(ck.msg); global.Sfx.play('error'); return; }
     var s = global.Game.s;
-    mg = global.MiniGames.create(kind, { species: s.species, wear: s.wear });
+    mg = global.MiniGames.create(kind, { species: s.species, wear: s.wear, h: px.h });
     mg.start();                 // 先初始化一次，开场覆盖层背后就有画面
     mode = 'game';
     mgPlaying = false;

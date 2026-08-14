@@ -40,6 +40,16 @@
     this.ctx.imageSmoothingEnabled = false;
   }
 
+  /* 改变逻辑分辨率（手机竖屏时场景会变高） */
+  Px.prototype.setSize = function (w, h) {
+    if (this.w === w && this.h === h) return false;
+    this.w = w; this.h = h;
+    this.canvas.width = w;
+    this.canvas.height = h;
+    this.ctx.imageSmoothingEnabled = false;
+    return true;
+  };
+
   /* 按容器尺寸挑一个整数放大倍率 */
   Px.prototype.fit = function (maxW, maxH, maxScale) {
     var s = Math.floor(Math.min(maxW / this.w, maxH / this.h));

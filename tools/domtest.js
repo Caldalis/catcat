@@ -30,8 +30,8 @@ class El {
   get children() { return this.childNodes; }
   get firstChild() { return this.childNodes[0] || null; }
   get parentElement() { return this.parentNode; }
-  get clientWidth() { return this.attrs.id === 'log' ? 300 : 600; }
-  get clientHeight() { return 400; }
+  get clientWidth() { return this.attrs.id === 'log' ? VIEW.wrapW : VIEW.wrapW; }
+  get clientHeight() { return VIEW.wrapH; }
   get hidden() { return 'hidden' in this.attrs; }
   set hidden(v) { if (v) this.attrs.hidden = ''; else delete this.attrs.hidden; }
   get className() { return [...this._classes].join(' '); }
@@ -118,6 +118,11 @@ function parse(html) {
   return root;
 }
 
+const PHONE = !!process.env.PHONE;
+const VIEW = PHONE
+  ? { innerW: 390, innerH: 780, wrapW: 358, wrapH: 430 }    // 竖屏手机
+  : { innerW: 900, innerH: 800, wrapW: 600, wrapH: 400 };   // 桌面
+
 const CTX = {
   fillStyle: '#000', globalAlpha: 1, imageSmoothingEnabled: false,
   fillRect() {}, clearRect() {}, save() {}, restore() {}
@@ -166,7 +171,7 @@ global.localStorage = {
   removeItem: (k) => { delete store[k]; }
 };
 global.requestAnimationFrame = (fn) => { rafQueue.push(fn); return rafQueue.length; };
-global.innerWidth = 800; global.innerHeight = 700;
+global.innerWidth = VIEW.innerW; global.innerHeight = VIEW.innerH;
 global.addEventListener = (t, fn) => { (global._h = global._h || {})[t] = (global._h[t] || []).concat(fn); };
 global.confirm = () => false;
 global.setTimeout = (fn) => { return 0; };          // 不真的延时，避免测试悬挂
@@ -242,6 +247,17 @@ guard('点「开始养育」', () => { $('nameInput').value = '小火'; fire($('
 ok($('startScreen').hidden && !$('app').hidden, '切到主界面');
 ok(global.Game.s && global.Game.s.species === 'red' && global.Game.s.name === '小火', '存档带上了选择', global.Game.s && global.Game.s.species + '/' + global.Game.s.name);
 
+console.log('\n── 画布自适应 ──');
+const scene = $('scene');
+ok(scene.width === 160, '逻辑宽度固定 160', scene.width);
+if (PHONE) {
+  ok(scene.height > 130, '手机竖屏：场景变高', scene.height + ' 逻辑像素');
+  ok(scene.style.width === '320px', '宽度按整数倍铺满', scene.style.width + ' × ' + scene.style.height);
+} else {
+  ok(scene.height >= 104 && scene.height <= 140, '桌面：场景接近 4:3', scene.height + ' 逻辑像素');
+}
+ok(parseInt(scene.style.height, 10) === scene.height * (parseInt(scene.style.width, 10) / 160), 'CSS 尺寸是整数倍放大', scene.style.width + ' × ' + scene.style.height);
+
 console.log('\n── 主循环 ──');
 guard('跑 120 帧', () => frames(120));
 ok($('petName').textContent === '小火', '顶栏显示名字');
@@ -306,9 +322,11 @@ guard('按 Esc 关闭', () => fireWin('keydown', { key: 'Escape', target: body }
 ok($('modalRoot').hidden, 'Esc 能关弹窗');
 const pets0 = global.Game.s.life.pets;
 // 第一次点：熊猫走过去；第二次点同一个位置：摸到头
-guard('点画布唤宠物过来', () => fire($('scene'), 'pointerdown', { clientX: 80, clientY: 100, pointerId: 2 }));
+// 点击坐标要跟着场景高度走（地板在画面底部往上一点）
+const petY = () => $('scene').height - 22;
+guard('点画布唤宠物过来', () => fire($('scene'), 'pointerdown', { clientX: 80, clientY: petY(), pointerId: 2 }));
 guard('等它走过来', () => frames(600));
-guard('再点一次（摸头）', () => fire($('scene'), 'pointerdown', { clientX: 80, clientY: 95, pointerId: 3 }));
+guard('再点一次（摸头）', () => fire($('scene'), 'pointerdown', { clientX: 80, clientY: petY(), pointerId: 3 }));
 guard('跑 30 帧', () => frames(30));
 ok(global.Game.s.life.pets > pets0, '摸头有反应', pets0 + ' → ' + global.Game.s.life.pets);
 
